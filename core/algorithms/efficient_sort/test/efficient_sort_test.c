@@ -13,6 +13,7 @@
 
 #include <criterion/criterion.h>
 #include <criterion/parameterized.h>
+#include <limits.h>
 #include <stdlib.h>
 #include <string.h>
 #include "../include/efficient_sort.h"
@@ -150,23 +151,23 @@ static void run_copying_case(CopyingSort sort, const char *algorithm, const Sort
 
 #define SORT_PARAMS(group, test_name) CASE_PARAMS(group, test_name, SortCase, sort_cases)
 
-SORT_PARAMS(efficient_sort_quick, sorts_cases)
-ParameterizedTest(SortCase *c, efficient_sort_quick, sorts_cases) {
+SORT_PARAMS(efficient_sort_quick, case_is_sorted)
+ParameterizedTest(SortCase *c, efficient_sort_quick, case_is_sorted) {
     run_mutable_case(quick_sort, "quick_sort", c);
 }
 
-SORT_PARAMS(efficient_sort_heap, sorts_cases)
-ParameterizedTest(SortCase *c, efficient_sort_heap, sorts_cases) {
+SORT_PARAMS(efficient_sort_heap, case_is_sorted)
+ParameterizedTest(SortCase *c, efficient_sort_heap, case_is_sorted) {
     run_mutable_case(heap_sort, "heap_sort", c);
 }
 
-SORT_PARAMS(efficient_sort_merge, sorts_cases)
-ParameterizedTest(SortCase *c, efficient_sort_merge, sorts_cases) {
+SORT_PARAMS(efficient_sort_merge, case_is_sorted)
+ParameterizedTest(SortCase *c, efficient_sort_merge, case_is_sorted) {
     run_copying_case(merge_sort, "merge_sort", c);
 }
 
-SORT_PARAMS(efficient_sort_red_black, sorts_cases)
-ParameterizedTest(SortCase *c, efficient_sort_red_black, sorts_cases) {
+SORT_PARAMS(efficient_sort_red_black, case_is_sorted)
+ParameterizedTest(SortCase *c, efficient_sort_red_black, case_is_sorted) {
     run_copying_case(red_black_tree_sort, "red_black_tree_sort", c);
 }
 
@@ -184,9 +185,13 @@ static void expect_absent_distinct(MutableSort mutable_sort, CopyingSort copying
     if (mutable_sort != NULL) {
         cr_expect_null(mutable_sort(NULL), "%s should return absent for absent input", algorithm);
         result = mutable_sort(&empty);
+        cr_expect_eq(result, &empty,
+                     "%s should return the same container for present []", algorithm);
     } else {
         cr_expect_null(copying_sort(NULL), "%s should return absent for absent input", algorithm);
         result = copying_sort(&empty);
+        cr_expect_neq(result, &empty,
+                      "%s should return a new container for present []", algorithm);
     }
     cr_expect_not_null(result, "%s should return present empty for present []", algorithm);
     if (result != NULL) {
@@ -237,6 +242,29 @@ Test(efficient_sort_absent, heap_helpers_should_return_absent_for_absent_input) 
     cr_expect_null(sift_down(NULL, 0, 0), "sift_down should return absent for absent input");
 }
 
+Test(efficient_sort_absent, sift_down_should_reject_invalid_bounds_without_mutation) {
+    int storage[3] = {3, 1, 2};
+    int snapshot[3];
+    IntSequence arr = {storage, 3};
+    memcpy(snapshot, storage, sizeof storage);
+
+    cr_expect_null(sift_down(&arr, 4, 0),
+                   "sift_down should return absent when n > length");
+    cr_expect_null(sift_down(&arr, 3, 3),
+                   "sift_down should return absent when root >= n");
+    cr_expect_null(sift_down(&arr, 0, 0),
+                   "sift_down should return absent when n == 0");
+    cr_expect_eq(memcmp(storage, snapshot, sizeof storage), 0,
+                 "sift_down should not mutate the array on invalid bounds");
+}
+
+Test(efficient_sort_absent, rb_helpers_should_reject_absent_tree) {
+    cr_expect_null(rb_insert(NULL, 42), "rb_insert(NULL, x) should return absent");
+    cr_expect_null(rb_root(NULL), "rb_root(NULL) should return NIL");
+    cr_expect_null(rb_to_sequence(NULL), "rb_to_sequence(NULL) should return absent");
+    rb_free(NULL);
+}
+
 /* =========================================================================
  * Heap — propiedad tras construir y tras cada extracción
  * ========================================================================= */
@@ -248,6 +276,8 @@ typedef struct {
 } HeapCase;
 
 static const HeapCase heap_cases[] = {
+    {"empty", {0}, 0},
+    {"single element", {1}, 1},
     {"even size, unordered", {12, 11, 13, 5, 6, 7}, 6},
     {"odd size, unordered", {3, 1, 2}, 3},
     {"even size, small", {4, 2, 1, 3}, 4},
@@ -321,7 +351,7 @@ static const TreeCase tree_cases[] = {
 };
 
 /* Devuelve la altura negra, o -1 si una invariante falla (con el fallo ya registrado). */
-static int check_node(const RedBlackNode *node, long low, long high, size_t *total,
+static int check_node(const RedBlackNode *node, long long low, long long high, size_t *total,
                       const char *name, size_t step) {
     const RedBlackNode *left;
     const RedBlackNode *right;
@@ -330,10 +360,10 @@ static int check_node(const RedBlackNode *node, long low, long high, size_t *tot
     if (node == NULL) {
         return 1;
     }
-    cr_expect_gt((long)rb_key(node), low,
+    cr_expect_gt((long long)rb_key(node), low,
                  "key %d should be above ancestor bound after insertion %zu for case '%s'",
                  rb_key(node), step, name);
-    cr_expect_lt((long)rb_key(node), high,
+    cr_expect_lt((long long)rb_key(node), high,
                  "key %d should be below ancestor bound after insertion %zu for case '%s'",
                  rb_key(node), step, name);
     cr_expect_gt(rb_count(node), 0,
@@ -353,8 +383,8 @@ static int check_node(const RedBlackNode *node, long low, long high, size_t *tot
     cr_expect(right == NULL || !rb_is_red(right),
               "node %d should not have a red right link after insertion %zu for case '%s'",
               rb_key(node), step, name);
-    left_height = check_node(left, low, (long)rb_key(node), total, name, step);
-    right_height = check_node(right, (long)rb_key(node), high, total, name, step);
+    left_height = check_node(left, low, (long long)rb_key(node), total, name, step);
+    right_height = check_node(right, (long long)rb_key(node), high, total, name, step);
     cr_expect_eq(left_height, right_height,
                  "black height at %d should be equal on both sides after insertion %zu for case '%s'",
                  rb_key(node), step, name);
@@ -367,7 +397,8 @@ static void expect_llrb(const RedBlackTree *tree, size_t inserted, const char *n
     cr_assert_not_null(root, "root should exist after insertion %zu for case '%s'", inserted, name);
     cr_expect(!rb_is_red(root), "root should be black after insertion %zu for case '%s'",
               inserted, name);
-    check_node(root, (long)-2147483647L - 1L - 1L, (long)2147483647L + 1L, &total, name, inserted);
+    check_node(root, (long long)INT_MIN - 1LL, (long long)INT_MAX + 1LL, &total, name,
+               inserted);
     cr_expect_eq(total, inserted,
                  "counters should sum to %zu insertions for case '%s'", inserted, name);
 }
@@ -420,6 +451,21 @@ static RedBlackTree *build_tree(const int *values, size_t length) {
         tree = rb_insert(tree, values[i]);
     }
     return tree;
+}
+
+Test(efficient_sort_tree, rb_to_sequence_should_return_present_empty_for_empty_tree) {
+    RedBlackTree *tree = rb_empty();
+    IntSequence *sequence;
+    cr_assert_not_null(tree, "rb_empty should return a present tree");
+    cr_expect_null(rb_root(tree), "empty tree should have no root");
+    sequence = rb_to_sequence(tree);
+    cr_assert_not_null(sequence,
+                       "rb_to_sequence of an empty tree should return present empty, not absent");
+    cr_expect_eq(sequence->length, 0, "empty tree should emit zero elements");
+    cr_expect_null(sequence->values, "empty tree should keep values NULL");
+    free(sequence->values);
+    free(sequence);
+    rb_free(tree);
 }
 
 Test(efficient_sort_tree, should_rotate_left_for_ascending_pair) {

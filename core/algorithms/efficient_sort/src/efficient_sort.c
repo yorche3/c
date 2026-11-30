@@ -21,16 +21,8 @@ struct RedBlackTree {
 };
 
 /*
- * Specification pseudocode:
- *   partition(arr, low, high)
- *       pivot = arr[low + div(high - low, 2)]
- *       i = low; j = high
- *       while true
- *           while i < high and arr[i] < pivot: i = i + 1
- *           while j > low and arr[j] > pivot: j = j - 1
- *           if i >= j return j
- *           swap(arr, i, j); i = i + 1; j = j - 1
- * Hoare returns the boundary j with low <= j < high, not the pivot's place.
+ * Partición Hoare con pivote central: devuelve la frontera `j` (`low <= j < high`),
+ * no la posición final del pivote.
  */
 static size_t partition(int *values, size_t low, size_t high) {
     int pivot = values[low + (high - low) / 2];
@@ -48,7 +40,7 @@ static size_t partition(int *values, size_t low, size_t high) {
     }
 }
 
-/* Recurses into the smaller side and iterates on the larger one: O(log n). */
+/* Recurre sobre la partición menor e itera en la mayor: pila acotada en O(log n). */
 static void quick_help(int *values, size_t low, size_t high) {
     while (low < high) {
         size_t split = partition(values, low, high);
@@ -70,7 +62,7 @@ IntSequence *quick_sort(IntSequence *arr) {
     return arr;
 }
 
-/* merge(left, right): the left run wins ties, so equal keys keep input order. */
+/* Fusión estable: `<=` prioriza la mitad izquierda para conservar el orden en empates. */
 static void merge_runs(int *arr, int *buf, size_t low, size_t mid, size_t high) {
     size_t i = low;
     size_t j = mid + 1;
@@ -123,15 +115,7 @@ IntSequence *merge_sort(const IntSequence *arr) {
     return result;
 }
 
-/*
- * sift_down(arr, n, root)
- *   while root < div(n, 2)
- *       largest = root; left = 2 * root + 1
- *       if arr[left] > arr[largest] largest = left
- *       if left < n - 1 and arr[left + 1] > arr[largest] largest = left + 1
- *       if largest == root return
- *       swap(arr, root, largest); root = largest
- */
+/* Descenso iterativo del max-heap plano en O(1) auxiliar (hijos `2i + 1`, `2i + 2`). */
 static void sift_down_inner(int *values, size_t n, size_t root) {
     size_t current = root;
     while (current < n / 2) {
@@ -179,7 +163,7 @@ IntSequence *heap_sort(IntSequence *arr) {
     return arr;
 }
 
-/* Node.init(value): one node per distinct key, multiplicity one. */
+/* Un nodo rojo por clave distinta; los duplicados solo incrementan `count`. */
 static RedBlackNode *new_node(int key) {
     RedBlackNode *node = malloc(sizeof(*node));
     if (node == NULL) return NULL;
@@ -213,7 +197,7 @@ static RedBlackNode *rotate_right(RedBlackNode *node) {
     return child;
 }
 
-/* flip_colors: the colour of the node and of its children alternates. */
+/* Invierte el color del padre y de sus hijos rojos al dividir un 4-nodo lógico. */
 static void flip_colors(RedBlackNode *node) {
     node->color = node->color == RED ? BLACK : RED;
     if (node->left != NULL) {
@@ -225,10 +209,8 @@ static void flip_colors(RedBlackNode *node) {
 }
 
 /*
- * llrb_insert(node, key, fresh, used): recursive insertion. `fresh` is the
- * node reserved for the first new key: taking it here keeps allocation out of
- * the recursion, so a failure leaves the tree untouched. A duplicate only
- * grows the counter and leaves `fresh` unused.
+ * Inserción LLRB recursiva: recibe `fresh` preasignado para evitar `malloc` dentro
+ * de la recursión (si falla memoria antes de entrar, el árbol queda intacto).
  */
 static RedBlackNode *llrb_insert(RedBlackNode *node, int key, RedBlackNode *fresh,
                                  bool *used) {
@@ -258,7 +240,7 @@ static void free_nodes(RedBlackNode *node) {
     free(node);
 }
 
-/* append_in_order: repeats each key as many times as its counter says. */
+/* Emisión in-order: escribe cada clave tantas veces como indica `count`. */
 static void emit_in_order(const RedBlackNode *node, IntSequence *seq) {
     if (node == NULL) return;
     emit_in_order(node->left, seq);
@@ -345,7 +327,7 @@ const RedBlackNode *rb_right(const RedBlackNode *node) {
     return node->right;
 }
 
-/* red_black_tree_sort: insert every value, then emit the tree in order. */
+/* Inserta todos los valores en el LLRB y emite la secuencia ordenada en O(n). */
 IntSequence *red_black_tree_sort(const IntSequence *arr) {
     if (arr == NULL) return NULL;
     RedBlackTree *tree = rb_empty();

@@ -9,14 +9,14 @@ typedef struct {
     size_t length;
 } IntSequence;
 
+/* Tipos opacos: `test/` solo ve la vista de lectura y no puede mutar enlaces ni colores. */
 typedef struct RedBlackNode RedBlackNode;
 typedef struct RedBlackTree RedBlackTree;
 
 /*
- * NULL denotes an absent sequence. A present empty sequence has length zero
- * and may have NULL values; otherwise values points to length integers.
- * Quick and heap return the input; merge and tree sort return a new sequence
- * whose container and values are owned by the caller and freed with free().
+ * `NULL` denota ausencia; `[]` presente tiene `length == 0` y `values == NULL`.
+ * Quick y Heap ordenan in-situ; Merge y Rojo-Negro devuelven una secuencia nueva
+ * propiedad del llamador (liberar `values` y la estructura con `free()`).
  */
 IntSequence *quick_sort(IntSequence *arr);
 IntSequence *merge_sort(const IntSequence *arr);
@@ -24,21 +24,19 @@ IntSequence *heap_sort(IntSequence *arr);
 IntSequence *red_black_tree_sort(const IntSequence *arr);
 
 /*
- * Test surface: the heap helpers mutate arr in place and return arr.
- * sift_down requires n <= arr->length and root < n: a NULL arr, n == 0,
- * n > arr->length or root >= n returns NULL without mutating the array.
- * heap_build accepts any present sequence and is a no-op for length <= 1.
+ * Superficie de prueba para Heap (Vía B, porque `test/` compila separado del `.c`):
+ * `sift_down` exige `n <= arr->length` y `root < n` (límites inválidos devuelven `NULL`
+ * sin mutar); `heap_build` acepta cualquier secuencia presente.
  */
 IntSequence *heap_build(IntSequence *arr);
 IntSequence *sift_down(IntSequence *arr, size_t n, size_t root);
 
 /*
- * rb_empty creates a present empty tree; rb_insert completes an insertion and
- * blackens the root. Both return NULL on failure: an allocation failure leaves
- * the tree unmodified. rb_to_sequence returns a new caller-owned sequence and
- * yields a present empty sequence (length 0, values NULL) for a present empty
- * tree. rb_free releases the tree and its nodes; NULL is a no-op.
- * Inspector node arguments must be non-NULL; NULL denotes a missing child.
+ * Superficie de inspección del LLRB (Vía B) sin exponer una API pública de árbol:
+ * permite a `test/` validar invariantes tras cada inserción manteniendo `Node` opaco.
+ * `rb_empty` y `rb_insert` devuelven `NULL` ante fallo de memoria sin mutar el árbol;
+ * `rb_to_sequence` entrega una secuencia nueva y `rb_free(NULL)` es seguro.
+ * Los inspectores esperan un nodo no nulo (`NULL` indica hijo ausente `NIL`).
  */
 RedBlackTree *rb_empty(void);
 RedBlackTree *rb_insert(RedBlackTree *tree, int value);

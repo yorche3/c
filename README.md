@@ -11,7 +11,7 @@ Usa `make` como build system y [Criterion](https://github.com/Snaipe/Criterion) 
 | Módulo | Descripción |
 |--------|-------------|
 | [`core/foundations/`](core/foundations/) | **Fase 0 — Fundamentos**: `hello_world`, `hello_user`, `calculator`, `numbers` |
-| [`core/algorithms/`](core/algorithms/) | **Fase 1 — Algoritmos Puros**: `naive_sort`, `data_structures_basics`, `data_structures_advanced` |
+| [`core/algorithms/`](core/algorithms/) | **Fase 1 — Algoritmos Puros**: `naive_sort`, `data_structures_basics`, `data_structures_advanced`, `efficient_sort` |
 
 ---
 
@@ -38,6 +38,9 @@ cd core/algorithms/data_structures_basics && make test
 
 # Data Structures Advanced Tests
 cd core/algorithms/data_structures_advanced && make test
+
+# Efficient Sort Tests
+cd core/algorithms/efficient_sort && make test
 ```
 
 ---

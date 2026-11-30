@@ -4,8 +4,10 @@ Implementación de la especificación [04_Numbers](https://yorche3.github.io/pro
 
 Tres enfoques de implementación para los mismos 5 algoritmos: **recursivo directo**, **recursivo con acumulador** e **iterativo**.
 
-> **ES:** C no tiene optimización de Tail Call (TCO), por lo que las funciones con acumulador (`Acc`) son puramente educativas — permiten ver cómo se implementan **helpers** (funciones auxiliares no declaradas en el header).
-> **EN:** C does not have Tail Call Optimization (TCO), so accumulator-based functions (`Acc`) are purely educational — they show how **helpers** (auxiliary functions not declared in the header) are implemented.
+> **ES:** El estándar C no garantiza optimización de llamadas de cola (TCO).
+> Las funciones con acumulador (`_acc`) muestran además el uso de ayudas internas.
+> **EN:** The C standard does not guarantee tail-call optimization (TCO).
+> Accumulator functions (`_acc`) also demonstrate internal helpers.
 
 ---
 
@@ -220,33 +222,103 @@ make test    # Compila y ejecuta tests (10 tests)
 make clean   # Limpia obj/ y bin/
 ```
 
-**Salida esperada / Expected output:**
+**Salida real / Actual output** (`make test`):
 
 ```text
-[====] Synthesis: Tested: 10 | Passing: 10 | Failing: 0
+./bin/run_tests
+[====] Synthesis: Tested: 10 | Passing: 10 | Failing: 0 | Crashing: 0
 ```
 
-> **ES:** 10 tests en total (5 recursivos + 5 iterativos). Los acumuladores se prueban implícitamente al ser invocados desde las funciones `_acc`.
-> **EN:** 10 tests total (5 recursive + 5 iterative). Accumulators are implicitly tested as they are called by the `_acc` functions.
+> **ES:** Hay 10 tests en total (5 recursivos + 5 iterativos). Ninguno llama a
+> las funciones `_acc`; probar otra variante no prueba automáticamente esta.
+> **EN:** There are 10 tests total (5 recursive + 5 iterative). None calls the
+> `_acc` functions; testing another variant does not automatically test these.
 
 ---
 
 ---
 
-## 🧠 Algoritmos / operaciones (según el módulo)
+## 🧠 Algoritmos y operaciones / Algorithms & Operations
 
 ### 3 enfoques × 5 algoritmos = 15 funciones / 10 tests
 
 | Algoritmo | Casos de prueba | `_rec` | `_acc` | `_iter` |
 |-----------|----------------|:------:|:------:|:-------:|
-| `sum_of_first_n` | `(0) = 0`, `(3) = 6` | ✅ | ✅¹ | ✅ |
-| `factorial` | `(0) = 1`, `(4) = 24` | ✅ | ✅¹ | ✅ |
-| `fibonacci` | `(0) = 0`, `(1) = 1`, `(6) = 8` | ✅ | ✅¹ | ✅ |
-| `greatest_common_divisor` | `(12, 8) = 4`, `(7, 5) = 1` | ✅ | ✅¹ | ✅ |
-| `least_common_multiple` | `(4, 6) = 12`, `(6, 8) = 24` | ✅ | ✅¹ | ✅ |
+| `sum_of_first_n` | `(0) = 0`, `(3) = 6` | ✅ | — | ✅ |
+| `factorial` | `(0) = 1`, `(4) = 24` | ✅ | — | ✅ |
+| `fibonacci` | `(0) = 0`, `(1) = 1`, `(6) = 8` | ✅ | — | ✅ |
+| `greatest_common_divisor` | `(12, 8) = 4`, `(7, 5) = 1` | ✅ | — | ✅ |
+| `least_common_multiple` | `(4, 6) = 12`, `(6, 8) = 24` | ✅ | — | ✅ |
 
-> ¹ Los acumuladores se prueban implícitamente al ejecutar `_acc(n)`, que internamente llama al helper `static`. No tienen tests directos porque son detalles de implementación.
-> ¹ Accumulators are implicitly tested when `_acc(n)` runs, which internally calls the `static` helper. They have no direct tests because they are implementation details.
+> **ES:** `_acc` es una variante pública sin cobertura directa en esta suite.
+> **EN:** `_acc` is a public variant without direct coverage in this suite.
+
+**ES:** La suma acumula los enteros desde `1` hasta `n`; el factorial
+multiplica el mismo intervalo, con `0! = 1`. Fibonacci parte de `0, 1` y cada
+término suma los dos anteriores. Euclides conserva el MCD al sustituir
+`(a, b)` por `(b, a % b)` hasta que `b` es cero; el MCM usa el producto
+dividido por ese MCD. Por ejemplo, `(12, 8) → (8, 4) → (4, 0)`: el MCD es
+`4`. La recursión directa de Fibonacci repite subproblemas y cuesta tiempo
+exponencial; los enfoques con acumulador e iterativo avanzan una vez por
+término. Suma y factorial son lineales; Euclides tarda `O(log min(a,b))`
+para entradas positivas. El espacio de pila de la recursión depende de la
+optimización real del compilador.
+
+**EN:** The sum accumulates integers from `1` through `n`; factorial multiplies
+the same range, with `0! = 1`. Fibonacci starts at `0, 1` and each term adds
+the preceding two. Euclid preserves the GCD by replacing `(a, b)` with
+`(b, a % b)` until `b` is zero; LCM divides the product by that GCD. For
+example, `(12, 8) → (8, 4) → (4, 0)`: the GCD is `4`. Direct recursive
+Fibonacci repeats subproblems and takes exponential time; the accumulator and
+iterative versions advance once per term. Sum and factorial are linear;
+Euclid takes `O(log min(a,b))` for positive inputs. Recursive stack space
+depends on the compiler's actual optimization.
+
+## 🧩 Decisiones de diseño / Design decisions
+
+**ES:** Se mantienen tres variantes para comparar las formas de expresar los
+algoritmos; los helpers son `static` para no ampliar la interfaz pública.
+**EN:** Three variants are retained to compare ways of expressing the
+algorithms; helpers are `static` to avoid expanding the public interface.
+
+## 🔀 Adaptaciones idiomáticas / Idiomatic adaptations
+
+**ES:** El archivo `include/numbers.h` separa las declaraciones del código
+`src/numbers.c`; los sufijos iterativos usan `_iter` en vez de `_ite`.
+La suite omite `_acc` conforme al criterio de TCO de la especificación, ya que
+el estándar C no lo garantiza.
+**EN:** `include/numbers.h` separates declarations from `src/numbers.c`;
+iterative suffixes use `_iter` instead of `_ite`. The suite omits `_acc` under
+the specification's TCO criterion because the C standard does not guarantee it.
+
+## 🚨 Indicadores de fallo / Failure indicators
+
+**ES:** Las funciones devuelven `int` y no declaran un indicador de fallo ni
+validan entradas. Son ejemplos para el dominio ensayado: no deben usarse como
+validadores de negativos, desbordamiento o división entre cero.
+**EN:** The functions return `int` and declare no failure indicator or input
+validation. These are examples for the tested domain, not validators for
+negative input, overflow, or division by zero.
+
+## ✅ Cobertura de pruebas / Test coverage
+
+**ES:** Los once casos de la tabla anterior se comprueban en cada uno de
+`numbers_rec_test.c` y `numbers_ite_test.c`: cinco tests Criterion por archivo
+agrupan sus aserciones. Los once casos de `_acc` se omiten conforme al criterio
+de TCO indicado arriba; no se ejecutan indirectamente.
+**EN:** Each of the eleven cases in the table above is checked in both
+`numbers_rec_test.c` and `numbers_ite_test.c`: five Criterion tests per file
+group their assertions. The eleven `_acc` cases are omitted under the TCO
+criterion above; they are not executed indirectly.
+
+## ⚠️ Limitaciones conocidas / Known limitations
+
+**ES:** `int` tiene rango finito y el código no comprueba desbordamiento. Las
+recursiones de suma y factorial no alcanzan su caso base con entradas negativas; el MCM de
+`(0, 0)` divide entre cero. Los casos existentes no cubren estos valores.
+**EN:** `int` has a finite range and the code does not check overflow. The sum
+and factorial recursions do not reach their base case for negative input; LCM of `(0, 0)`
+divides by zero. Existing cases do not cover those values.
 
 ---
 
@@ -258,24 +330,43 @@ make clean   # Limpia obj/ y bin/
 
 Tail recursion ocurre cuando la llamada recursiva es la última acción que ejecuta una función/método; después de la llamada no hay más instrucciones, la función devuelve el resultado de la llamada recursiva. La recursión con acumulador consigue esto pasando el estado previo como parámetro a cada llamada, sin dejar trabajo pendiente en la pila.
 
-**C no garantiza TCO.** El compilador GCC puede aplicar TCO con niveles de optimización `-O2` o superiores, pero el estándar C no lo exige. Por lo tanto, las funciones con acumulador (`_acc`) consumen la misma pila que las recursivas directas.
+**C no garantiza TCO.** GCC puede optimizar llamadas de cola, pero el estándar
+no lo exige; el uso de pila depende de la compilación y la función.
 
-La implementación con acumulador se conserva únicamente con fines educativos: sirve como puente conceptual entre la recursión directa (más cercana a la definición matemática) y la versión iterativa (más eficiente). Como en este contexto no hay un beneficio práctico de rendimiento garantizado, no se desarrollan pruebas unitarias específicas para los métodos con acumulador. La validación del comportamiento se cubre a través de las pruebas de los enfoques recursivo e iterativo, que juntos ejercitan los mismos resultados.
+La implementación con acumulador sirve de puente entre recursión directa e
+iteración. La suite existente solo verifica las variantes recursiva e
+iterativa; no demuestra el resultado de `_acc`.
 
 **EN:**
 
 Tail recursion occurs when the recursive call is the last action that runs a function/method; after the call there are no more instructions, the function returns the result of the recursive call. Recursion with accumulator achieves this by passing the previous state as a parameter to each call, without leaving any pending work on the stack.
 
-**C does not guarantee TCO.** The GCC compiler may apply TCO with optimization levels like `-O2` or higher, but the C standard does not require it. Therefore, accumulator functions (`_acc`) consume the same stack as direct recursion.
+**C does not guarantee TCO.** GCC may optimize tail calls, but the standard
+does not require it; stack use depends on the build and the function.
 
-The accumulator implementation is preserved only for educational purposes: it serves as a conceptual bridge between the direct recursive (closer to mathematical definition) and the iterative version (more efficient). Since there is no guaranteed practical performance benefit in this context, no specific unit tests are developed for the recursive methods with accumulator. The behavior validation is covered through the tests of recursive and iterative approaches, which together exercise the same results.
+The accumulator implementation bridges direct recursion and iteration. The
+existing suite only verifies recursive and iterative variants; it does not
+establish the result of `_acc`.
 
 ---
 
 - **ES:** Los helpers `_help` son funciones `static` no declaradas en el header. Esta es una práctica común en C para encapsular lógica auxiliar: se mantienen en el `.c` y no forman parte de la API pública.
 - **EN:** The `_help` helpers are `static` functions not declared in the header. This is a common C practice to encapsulate auxiliary logic: they stay in the `.c` and are not part of the public API.
-- **ES:** C99 no permite declaraciones `int i = 0` dentro del `for` si se compila con `-std=c99` estricto. El código usa esta característica porque GCC la soporta incluso en C99 (es una extensión aceptada).
-- **EN:** C99 does not allow `int i = 0` declarations inside `for` if compiled with strict `-std=c99`. The code uses this feature because GCC supports it even in C99 (it's an accepted extension).
+- **ES:** C99 permite declarar `int i = 0` en la inicialización de un `for`.
+- **EN:** C99 permits an `int i = 0` declaration in a `for` initializer.
+
+---
+
+## 🔍 Checklist de validación / Validation checklist
+
+- [x] **ES:** Suite existente ejecutada; su salida está arriba. **EN:** Existing suite run; output is above.
+- [x] **ES:** Variantes y casos omitidos declarados. **EN:** Variants and omitted cases stated.
+- [x] **ES:** Límites observados y ausencia de TCO garantizado declarados. **EN:** Observed limits and lack of guaranteed TCO stated.
+
+## 📚 Referencias / References
+
+- [04 — Numbers](https://yorche3.github.io/programming_languages/core/foundations/04_Numbers/)
+- [Criterion](https://criterion.readthedocs.io/)
 
 ---
 

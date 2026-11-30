@@ -135,7 +135,7 @@ gcc -Wall -Wextra -std=c99 -Iinclude -o bin/run_tests obj/naive_sort.o obj/naive
 
 ---
 
-## 🧠 Algoritmos / Algorithms
+## 🧠 Algoritmos y operaciones / Algorithms & Operations
 
 | Algoritmo / Algorithm | Estrategia / Strategy | Complejidad temporal / Time complexity | In-place |
 |---|---|---|:---:|
@@ -145,7 +145,9 @@ gcc -Wall -Wextra -std=c99 -Iinclude -o bin/run_tests obj/naive_sort.o obj/naive
 
 ### Casos cubiertos por las pruebas / Cases covered by the tests
 
-Cada algoritmo verifica los mismos 8 casos (24 aserciones en total) / Each algorithm checks the same 8 cases (24 assertions total):
+Cada algoritmo verifica los mismos 8 casos; los seis casos con contenido
+comprueban tanto el puntero como los valores. / Each algorithm checks the same
+8 cases; the six non-empty cases check both the pointer and the values.
 
 | Caso / Case | Entrada / Input | Salida esperada / Expected output |
 |---|---|---|
@@ -157,6 +159,62 @@ Cada algoritmo verifica los mismos 8 casos (24 aserciones en total) / Each algor
 | Un elemento / Single element | `{42}` | `{42}` |
 | Vacío / Empty | `n = 0` | mismo puntero, sin cambios / same pointer, unchanged |
 | Nulo / NULL | `arr = NULL` | `NULL` (indicador de fallo / failure indicator) |
+
+**ES:** Selección fija el mínimo de la parte pendiente en el prefijo ordenado.
+Burbuja mueve el máximo pendiente al final mediante intercambios adyacentes y
+termina anticipadamente si una pasada no intercambia. Inserción desplaza los
+mayores del prefijo y coloca la clave en el hueco. Por ejemplo, insertar `1`
+y luego `2` transforma `[3, 1, 2]` en `[1, 3, 2]` y `[1, 2, 3]`.
+Todos los límites avanzan hacia el final; los recorridos anidados explican el
+peor caso cuadrático.
+
+**EN:** Selection fixes the remaining minimum in the sorted prefix. Bubble
+moves the remaining maximum to the end using adjacent swaps and stops early
+when a pass makes no swaps. Insertion shifts larger prefix values and puts the
+key in the gap. For example, inserting `1` and then `2` changes `[3, 1, 2]`
+to `[1, 3, 2]` and `[1, 2, 3]`. All bounds advance toward completion; nested
+scans explain the quadratic worst case.
+
+## 🧩 Decisiones de diseño / Design decisions
+
+**ES:** Se modifica el buffer recibido en vez de reservar una copia; el
+llamador conserva la propiedad. Las tres funciones comparten la firma, pero
+siguen siendo funciones independientes.
+**EN:** The received buffer is modified rather than allocating a copy; the
+caller retains ownership. The three functions share a signature but remain
+independent functions.
+
+## 🔀 Adaptaciones idiomáticas / Idiomatic adaptations
+
+**ES:** El header declara la API y el `.c` implementa los algoritmos. La
+longitud `size_t` acompaña al puntero porque C no conoce el tamaño del array
+recibido. El README documenta la alternativa in-place autorizada.
+**EN:** The header declares the API and the `.c` implements the algorithms.
+The `size_t` length accompanies the pointer because C does not know the size
+of a received array. This README documents the authorized in-place alternative.
+
+## 🚨 Indicadores de fallo / Failure indicators
+
+**ES:** Las tres funciones devuelven `NULL` si el puntero es `NULL`; un array
+vacío representable usa un puntero válido y longitud cero.
+**EN:** All three functions return `NULL` for a `NULL` pointer; a representable
+empty array uses a valid pointer and zero length.
+
+## ✅ Cobertura de pruebas / Test coverage
+
+**ES:** Cada fila de la tabla de casos anterior se ejecuta para cada algoritmo
+mediante `assert_all_cases` en `test/naive_sort_test.c`: tres tests Criterion,
+con una copia independiente para cada entrada no vacía.
+**EN:** Each row of the cases table above runs for each algorithm through
+`assert_all_cases` in `test/naive_sort_test.c`: three Criterion tests, with
+an independent copy for each non-empty input.
+
+## ⚠️ Limitaciones conocidas / Known limitations
+
+**ES:** Como es habitual en C, la función no puede verificar que un puntero no
+nulo apunte a `n` elementos válidos; esa precondición corresponde al llamador.
+**EN:** As usual in C, the function cannot verify that a non-null pointer
+points to `n` valid elements; the caller must satisfy that precondition.
 
 ---
 
@@ -202,6 +260,19 @@ Test(naive_sort, selection_sort)
 **ES:** El contrato define `NULL` como indicador de fallo cuando `arr` es nulo. Es la representación idiomática de C: el lenguaje ya usa `NULL` para "sin valor", y la comprobación es explícita al inicio de cada función, antes de tocar el buffer. No se lanza ninguna excepción ni se señaliza error por `errno`.
 
 **EN:** The contract defines `NULL` as the failure indicator when `arr` is null. This is C's idiomatic representation: the language already uses `NULL` for "no value", and the check is explicit at the start of each function, before touching the buffer. No exception is thrown and no error is signalled through `errno`.
+
+---
+
+## 🔍 Checklist de validación / Validation checklist
+
+- [x] **ES:** Suite existente ejecutada. **EN:** Existing suite run.
+- [x] **ES:** Casos, propiedad y adaptación documentados. **EN:** Cases, ownership and adaptation documented.
+- [x] **ES:** Precondición del buffer documentada. **EN:** Buffer precondition documented.
+
+## 📚 Referencias / References
+
+- [05 — Naive Sort](https://yorche3.github.io/programming_languages/core/algorithms/05_Naive_Sort/)
+- [Criterion](https://criterion.readthedocs.io/)
 
 ---
 

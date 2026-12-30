@@ -35,13 +35,22 @@ algorithms/
 │   │   └── data_structures_advanced_test.c
 │   ├── Makefile
 │   └── README.md
-└── efficient_sort/           # 08_Efficient_Sort
+├── efficient_sort/           # 08_Efficient_Sort
+│   ├── include/
+│   │   └── efficient_sort.h
+│   ├── src/
+│   │   └── efficient_sort.c
+│   ├── test/
+│   │   └── efficient_sort_test.c
+│   ├── Makefile
+│   └── README.md
+└── distributed_sort/         # 09_Distributed_Sort
     ├── include/
-    │   └── efficient_sort.h
+    │   └── distributed_sort.h
     ├── src/
-    │   └── efficient_sort.c
+    │   └── distributed_sort.c
     ├── test/
-    │   └── efficient_sort_test.c
+    │   └── distributed_sort_test.c
     ├── Makefile
     └── README.md
 ```
@@ -56,7 +65,7 @@ algorithms/
 | [`data_structures_basics/`](data_structures_basics/) | [06_Data_Structures_Basics](https://yorche3.github.io/programming_languages/core/algorithms/06_Data_Structures_Basics/) | `make test` (lib + Criterion) | 4 | ✅ |
 | [`data_structures_advanced/`](data_structures_advanced/) | [07_Data_Structures_Advanced](https://yorche3.github.io/programming_languages/core/algorithms/07_Data_Structures_Advanced/) | `make test` (lib + Criterion) | 153 | ✅ |
 | [`efficient_sort/`](efficient_sort/) | [08_Efficient_Sort](https://yorche3.github.io/programming_languages/core/algorithms/08_Efficient_Sort/) | `make test` (lib + Criterion) | 64 | ✅ |
-| `distributed_sort` | [09_Distributed_Sort](https://yorche3.github.io/programming_languages/core/algorithms/09_Distributed_Sort/) | — | — | 📋 |
+| [`distributed_sort/`](distributed_sort/) | [09_Distributed_Sort](https://yorche3.github.io/programming_languages/core/algorithms/09_Distributed_Sort/) | `make test` (lib + Criterion) | 10 | ✅ |
 | `searching` | [10_Searching](https://yorche3.github.io/programming_languages/core/algorithms/10_Searching/) | — | — | 📋 |
 
 > **ES:** `naive_sort`, `data_structures_basics`, `data_structures_advanced` y `efficient_sort` son las cuatro primeras implementaciones homologadas de esta fase en C. Los módulos restantes siguen el orden de la numeración canónica `09_` a `10_`.
@@ -90,6 +99,9 @@ cd data_structures_advanced && make test
 
 # Efficient Sort
 cd efficient_sort && make test
+
+# Distributed Sort
+cd distributed_sort && make test
 ```
 
 ---

@@ -5,6 +5,7 @@ CRITERION_LIBS ?= $(shell pkg-config --libs criterion)
 
 SRC_DIR := src
 TEST_DIR := test
+HEADER := include/distributed_sort.h
 OBJ_DIR := obj
 BIN_DIR := bin
 TEST_BIN := $(BIN_DIR)/run_tests
@@ -26,10 +27,10 @@ test: $(TEST_BIN)
 $(OBJ_DIR) $(BIN_DIR):
 	mkdir -p $@
 
-$(OBJ_DIR)/src_%.o: $(SRC_DIR)/%.c | $(OBJ_DIR)
+$(OBJ_DIR)/src_%.o: $(SRC_DIR)/%.c $(HEADER) | $(OBJ_DIR)
 	$(CC) $(CFLAGS) $(CRITERION_CFLAGS) -c -o $@ $<
 
-$(OBJ_DIR)/test_%.o: $(TEST_DIR)/%.c | $(OBJ_DIR)
+$(OBJ_DIR)/test_%.o: $(TEST_DIR)/%.c $(HEADER) | $(OBJ_DIR)
 	$(CC) $(CFLAGS) $(CRITERION_CFLAGS) -c -o $@ $<
 
 $(TEST_BIN): $(SRC_OBJECTS) $(TEST_OBJECTS) | $(BIN_DIR)

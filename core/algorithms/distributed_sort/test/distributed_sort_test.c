@@ -77,6 +77,13 @@ Test(counting_sort, should_sort_spec_cases) {
     CHECK(counting_sort, zeros_input, zeros_output);
 }
 
+Test(counting_sort, should_handle_common_cases) {
+    CHECK(counting_sort, mixed_input, mixed_output);
+    check_sort(counting_sort, "counting_sort", none, none, 0);
+    check_sort(counting_sort, "counting_sort", single_input, single_output, 1);
+    cr_expect_null(counting_sort(NULL));
+}
+
 Test(radix_sort, should_sort_spec_cases) {
     CHECK(radix_sort, radix_input, radix_output);
     CHECK(radix_sort, tens_input, tens_output);
@@ -87,6 +94,14 @@ Test(bucket_sort, should_sort_spec_cases) {
     CHECK(bucket_sort, bucket_input, bucket_output);
     CHECK(bucket_sort, equal_input, equal_output);
     CHECK(bucket_sort, sparse_input, sparse_output);
+}
+
+Test(bucket_sort, should_handle_common_cases) {
+    CHECK(bucket_sort, mixed_input, mixed_output);
+    CHECK(bucket_sort, two_zeros_input, two_zeros_output);
+    check_sort(bucket_sort, "bucket_sort", none, none, 0);
+    check_sort(bucket_sort, "bucket_sort", single_input, single_output, 1);
+    cr_expect_null(bucket_sort(NULL));
 }
 
 Test(bucket_sort_radix_sort, should_sort_shared_duplicate_case) {
